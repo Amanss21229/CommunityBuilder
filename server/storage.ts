@@ -1,38 +1,45 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { db } from "./db";
+import { botAdmins, botSettings, type BotAdmin, type InsertBotAdmin, type BotSetting, type InsertBotSetting } from "@shared/schema";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
-  getUser(id: string): Promise<User | undefined>;
-  getUserByUsername(username: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  getAdmins(): Promise<BotAdmin[]>;
+  getAdminByUserId(userId: string): Promise<BotAdmin | undefined>;
+  addAdmin(admin: InsertBotAdmin): Promise<BotAdmin>;
+  getSetting(key: string): Promise<string | undefined>;
+  setSetting(key: string, value: string): Promise<BotSetting>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
+export class DatabaseStorage implements IStorage {
+  async getAdmins(): Promise<BotAdmin[]> {
+    return await db.select().from(botAdmins);
   }
 
-  async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+  async getAdminByUserId(userId: string): Promise<BotAdmin | undefined> {
+    const [admin] = await db.select().from(botAdmins).where(eq(botAdmins.userId, userId));
+    return admin;
   }
 
-  async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+  async addAdmin(admin: InsertBotAdmin): Promise<BotAdmin> {
+    const [newAdmin] = await db.insert(botAdmins).values(admin).returning();
+    return newAdmin;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+  async getSetting(key: string): Promise<string | undefined> {
+    const [setting] = await db.select().from(botSettings).where(eq(botSettings.key, key));
+    return setting?.value;
+  }
+
+  async setSetting(key: string, value: string): Promise<BotSetting> {
+    const [setting] = await db.insert(botSettings)
+      .values({ key, value })
+      .onConflictDoUpdate({
+        target: botSettings.key,
+        set: { value }
+      })
+      .returning();
+    return setting;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
