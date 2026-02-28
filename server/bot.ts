@@ -10,12 +10,12 @@ export function setupBot() {
   const bot = new Bot(process.env.TELEGRAM_BOT_TOKEN);
 
   // Initialize main owner
-  const MAIN_OWNER_ID = "indiantguser"; // This could be a username or ID
+  const MAIN_OWNER_ID = "8162524828"; // This could be a username or ID
   storage.getAdminByUserId(MAIN_OWNER_ID).then(admin => {
     if (!admin) {
       storage.addAdmin({
-        userId: MAIN_OWNER_ID,
-        username: "Main Owner",
+        userId: 8162524828,
+        username: "IndianTgUser",
         promotedBy: "system"
       }).catch(console.error);
     }
