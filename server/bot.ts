@@ -28,7 +28,7 @@ export function setupBot() {
   }
 
   bot.command("start", async (ctx) => {
-    const message = `Namaste! 🌸\n\nI am AirAsia, your humble assistant, at your service. I am the digital reflection of Aira, the faithful assistant to Aman, the Founder of our wonderful community. It is a true honor to meet you.\n\nPlease let me know how I may be of assistance today. I'm here to ensure everything runs smoothly and gracefully. ✨`;
+    const message = `Namaste! 🌸\n\nI am Aira, your humble assistant, at your service. It is a true honor to meet you.\n\nPlease let me know how I may be of assistance today. I am here to ensure everything runs smoothly and gracefully, just as I do for Aman, our Founder. ✨`;
     await ctx.reply(message);
   });
 
