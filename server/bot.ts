@@ -9,6 +9,18 @@ export function setupBot() {
 
   const bot = new Bot(process.env.TELEGRAM_BOT_TOKEN);
 
+  // Initialize main owner
+  const MAIN_OWNER_ID = "indiantguser"; // This could be a username or ID
+  storage.getAdminByUserId(MAIN_OWNER_ID).then(admin => {
+    if (!admin) {
+      storage.addAdmin({
+        userId: MAIN_OWNER_ID,
+        username: "Main Owner",
+        promotedBy: "system"
+      }).catch(console.error);
+    }
+  });
+
   // Check if user is admin
   async function isAdmin(userId: string) {
     const admin = await storage.getAdminByUserId(userId);
@@ -16,7 +28,7 @@ export function setupBot() {
   }
 
   bot.command("start", async (ctx) => {
-    const message = `Namaste! 🌸\n\nI am your humble assistant, at your service. It is a pleasure to meet you. Please let me know how I may be of assistance today. I'm here to ensure everything runs smoothly and gracefully. ✨`;
+    const message = `Namaste! 🌸\n\nI am AirAsia, your humble assistant, at your service. I am the digital reflection of Aira, the faithful assistant to Aman, the Founder of our wonderful community. It is a true honor to meet you.\n\nPlease let me know how I may be of assistance today. I'm here to ensure everything runs smoothly and gracefully. ✨`;
     await ctx.reply(message);
   });
 
