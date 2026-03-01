@@ -10,12 +10,14 @@ export function setupBot() {
   const bot = new Bot(process.env.TELEGRAM_BOT_TOKEN);
 
   // Initialize main owner
-  const MAIN_OWNER_ID = "8162524828"; // This could be a username or ID
+  const MAIN_OWNER_ID = "8162524828";
+  const MAIN_OWNER_USERNAME = "indiantguser";
+
   storage.getAdminByUserId(MAIN_OWNER_ID).then(admin => {
     if (!admin) {
       storage.addAdmin({
-        userId: 8162524828,
-        username: "IndianTgUser",
+        userId: MAIN_OWNER_ID,
+        username: MAIN_OWNER_USERNAME,
         promotedBy: "system"
       }).catch(console.error);
     }
@@ -119,22 +121,26 @@ export function setupBot() {
     // Send polite message
     const mention = ctx.from.username ? `@${ctx.from.username}` : ctx.from.first_name;
     const channelUrl = fjoinChannel.startsWith('@') ? `https://t.me/${fjoinChannel.slice(1)}` : fjoinChannel;
-    
-    const replyMsg = await ctx.reply(
-      `Pardon the interruption, ${mention}. 🌷\n\nBefore we begin our lovely conversations here, may I gently request that you join our community channel? It would be a true honor to have you with us. ✨`,
-      { 
-        reply_markup: {
-          inline_keyboard: [[{ text: "Join Our Community 🌸", url: channelUrl }]]
-        }
-      }
-    );
 
-    // Delete the bot's warning message after 10 seconds to keep the group clean
-    setTimeout(async () => {
-      try {
-        await ctx.api.deleteMessage(ctx.chat.id, replyMsg.message_id);
-      } catch (e) {}
-    }, 10000);
+    try {
+      const replyMsg = await ctx.reply(
+        `Pardon the interruption, ${mention}. 🌷\n\nBefore we begin our lovely conversations here, may I gently request that you join our community channel? It would be a true honor to have you with us. ✨`,
+        { 
+          reply_markup: {
+            inline_keyboard: [[{ text: "Join Our Community 🌸", url: channelUrl }]]
+          }
+        }
+      );
+
+      // Delete the bot's warning message after 10 seconds to keep the group clean
+      setTimeout(async () => {
+        try {
+          await ctx.api.deleteMessage(ctx.chat.id, replyMsg.message_id);
+        } catch (e) {}
+      }, 10000);
+    } catch (e) {
+      console.error("Failed to send warning message:", e);
+    }
   });
 
   // Start polling
