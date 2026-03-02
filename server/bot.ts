@@ -135,6 +135,145 @@ I am sending a ${randomGame} for you. Let's see your luck! ✨
     await ctx.replyWithDice(randomGame as any);
   });
 
+  const ludoGames = new Map<string, {
+    players: { id: number, name: string }[],
+    status: 'waiting' | 'playing',
+    turn: number
+  }>();
+
+  bot.command("ludo", async (ctx) => {
+    const chatId = ctx.chat.id.toString();
+    const game = ludoGames.get(chatId);
+
+    if (!game || game.status === 'playing') {
+      ludoGames.set(chatId, {
+        players: [{ id: ctx.from!.id, name: ctx.from!.first_name }],
+        status: 'waiting',
+        turn: 0
+      });
+      const msg = `*A new Ludo match is being prepared!* 🎲
+✨ ━━━━━━━━━━━━━━━ ✨
+*एक नया लूडो मैच तैयार किया जा रहा है!* 🏆
+
+Click the button below to join this elegant competition. We need at least 2 players to begin. ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+इस शानदार प्रतियोगिता में शामिल होने के लिए नीचे दिए गए बटन पर क्लिक करें। शुरू करने के लिए हमें कम से कम 2 खिलाड़ियों की आवश्यकता है। ✨`;
+      
+      await ctx.reply(msg, {
+        parse_mode: "Markdown",
+        reply_markup: {
+          inline_keyboard: [[{ text: "Join Match 🎲 | शामिल हों", callback_data: "join_ludo" }]]
+        }
+      });
+    } else {
+      await ctx.reply("A match is already being prepared in this lovely space. ✨");
+    }
+  });
+
+  bot.on("callback_query:data", async (ctx) => {
+    const data = ctx.callbackQuery.data;
+    const chatId = ctx.chat?.id.toString();
+    if (!chatId) return;
+
+    if (data === "join_ludo") {
+      const game = ludoGames.get(chatId);
+      if (!game || game.status === 'playing') return;
+
+      if (game.players.find(p => p.id === ctx.from.id)) {
+        await ctx.answerCallbackQuery("You have already joined this match, dear. ✨");
+        return;
+      }
+
+      if (game.players.length >= 4) {
+        await ctx.answerCallbackQuery("My apologies, but this match is already full. 🙏");
+        return;
+      }
+
+      game.players.push({ id: ctx.from.id, name: ctx.from.first_name });
+      await ctx.answerCallbackQuery("You have successfully joined! 🌸");
+
+      const playerList = game.players.map((p, i) => `${i + 1}. ${p.name}`).join("\n");
+      const msg = `*Current Competitors:* 🏆
+✨ ━━━━━━━━━━━━━━━ ✨
+*वर्तमान खिलाड़ी:* 👤
+
+${playerList}
+
+We have ${game.players.length} players. Would you like to begin the match now? ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+हमारे पास ${game.players.length} खिलाड़ी हैं। क्या आप अभी मैच शुरू करना चाहेंगे? ✨`;
+
+      await ctx.editMessageText(msg, {
+        parse_mode: "Markdown",
+        reply_markup: {
+          inline_keyboard: [
+            [{ text: "Join Match 🎲 | शामिल हों", callback_data: "join_ludo" }],
+            [{ text: "Start Match 🚀 | शुरू करें", callback_data: "start_ludo" }]
+          ]
+        }
+      });
+    }
+
+    if (data === "start_ludo") {
+      const game = ludoGames.get(chatId);
+      if (!game || game.status === 'playing') return;
+
+      if (game.players.length < 2) {
+        await ctx.answerCallbackQuery("We need at least two souls to begin this game. 🙏");
+        return;
+      }
+
+      game.status = 'playing';
+      const currentPlayer = game.players[game.turn];
+      const msg = `*The Match has Begun!* 🏆
+✨ ━━━━━━━━━━━━━━━ ✨
+*मैच शुरू हो गया है!* 🚀
+
+It is now ${currentPlayer.name}'s turn to roll the dice. ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+अब ${currentPlayer.name} की बारी है पासा फेंकने की। ✨`;
+
+      await ctx.editMessageText(msg, {
+        parse_mode: "Markdown",
+        reply_markup: {
+          inline_keyboard: [[{ text: `Roll Dice 🎲 | पासा फेंकें`, callback_data: "roll_ludo" }]]
+        }
+      });
+    }
+
+    if (data === "roll_ludo") {
+      const game = ludoGames.get(chatId);
+      if (!game || game.status !== 'playing') return;
+
+      const currentPlayer = game.players[game.turn];
+      if (ctx.from.id !== currentPlayer.id) {
+        await ctx.answerCallbackQuery("Please wait for your graceful turn, dear. 🙏");
+        return;
+      }
+
+      const roll = Math.floor(Math.random() * 6) + 1;
+      const diceEmojis = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+      
+      game.turn = (game.turn + 1) % game.players.length;
+      const nextPlayer = game.players[game.turn];
+
+      const msg = `${currentPlayer.name} rolled a ${diceEmojis[roll]} (${roll})! ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+${currentPlayer.name} ने ${roll} फेंका! 🎲
+
+Now it is ${nextPlayer.name}'s turn. 🌸
+✨ ━━━━━━━━━━━━━━━ ✨
+अब ${nextPlayer.name} की बारी है। ✨`;
+
+      await ctx.editMessageText(msg, {
+        parse_mode: "Markdown",
+        reply_markup: {
+          inline_keyboard: [[{ text: `Roll Dice 🎲 | पासा फेंकें`, callback_data: "roll_ludo" }]]
+        }
+      });
+    }
+  });
+
   bot.on("message", async (ctx, next) => {
     if (ctx.chat.type === "private") {
       return next();
