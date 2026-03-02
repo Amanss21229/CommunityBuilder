@@ -106,7 +106,7 @@ Please let me know how I may be of assistance today. I am here to ensure everyth
 
       const welcomeMsg = `*A warm and heartfelt welcome to you, ${userMention}!* 🌸
 ✨ ━━━━━━━━━━━━━━━ ✨
-*आपक यहाँ हार्दिक स्वागत है, ${firstName}!* 🌷
+*आपका यहाँ हार्दिक स्वागत है, ${firstName}!* 🌷
 
 It is a true delight to have you join us here in ${groupLink}. We hope your stay is filled with wonderful conversations and pleasant moments. ✨
 ✨ ━━━━━━━━━━━━━━━ ✨
@@ -138,36 +138,76 @@ I am sending a ${randomGame} for you. Let's see your luck! ✨
   const ludoGames = new Map<string, {
     players: { id: number, name: string }[],
     status: 'waiting' | 'playing',
-    turn: number
+    turn: number,
+    rolls: number[]
   }>();
+
+  const compliments = [
+    "Wah! What a graceful roll! ✨",
+    "Simply brilliant, dear! 🌸",
+    "You have the luck of a champion! 🏆",
+    "A truly elegant move. 🌷"
+  ];
+  const sarcasms = [
+    "Oh, a 1? How... unique. 🙃",
+    "Is the dice heavy today, dear? 😂",
+    "Practicing for a record-breaking low score? 📉",
+    "Well, at least you tried. That's what matters. ✨"
+  ];
+  const roasts = [
+    "My grandmother rolls faster than this. 👵💨",
+    "Are you playing Ludo or a waiting game? 🥱",
+    "The dice is crying because of you. 🎲😭",
+    "Maybe stick to Snakes and Ladders? 🐍"
+  ];
+
+  function getExpression(roll: number) {
+    if (roll === 6) return compliments[Math.floor(Math.random() * compliments.length)];
+    if (roll === 1) return roasts[Math.floor(Math.random() * roasts.length)];
+    return Math.random() > 0.5 ? sarcasms[Math.floor(Math.random() * sarcasms.length)] : "A steady move forward. ✨";
+  }
 
   bot.command("ludo", async (ctx) => {
     const chatId = ctx.chat.id.toString();
     const game = ludoGames.get(chatId);
 
-    if (!game || game.status === 'playing') {
-      ludoGames.set(chatId, {
-        players: [{ id: ctx.from!.id, name: ctx.from!.first_name }],
-        status: 'waiting',
-        turn: 0
-      });
-      const msg = `*A new Ludo match is being prepared!* 🎲
-✨ ━━━━━━━━━━━━━━━ ✨
-*एक नया लूडो मैच तैयार किया जा रहा है!* 🏆
-
-Click the button below to join this elegant competition. We need at least 2 players to begin. ✨
-✨ ━━━━━━━━━━━━━━━ ✨
-इस शानदार प्रतियोगिता में शामिल होने के लिए नीचे दिए गए बटन पर क्लिक करें। शुरू करने के लिए हमें कम से कम 2 खिलाड़ियों की आवश्यकता है। ✨`;
-      
-      await ctx.reply(msg, {
-        parse_mode: "Markdown",
-        reply_markup: {
-          inline_keyboard: [[{ text: "Join Match 🎲 | शामिल हों", callback_data: "join_ludo" }]]
-        }
-      });
-    } else {
-      await ctx.reply("A match is already being prepared in this lovely space. ✨");
+    if (game && game.status === 'playing') {
+      await ctx.reply("A match is already in progress. Let's wait for its graceful conclusion! ✨");
+      return;
     }
+
+    ludoGames.set(chatId, {
+      players: [{ id: ctx.from!.id, name: ctx.from!.first_name }],
+      status: 'waiting',
+      turn: 0,
+      rolls: []
+    });
+
+    const msg = `*Welcome to Aira's Ludo Lounge!* 🎲
+✨ ━━━━━━━━━━━━━━━ ✨
+*आयरा के लूडो लाउंज में आपका स्वागत है!* 🏆
+
+*Rules & How to Play:*
+1. Only real humans can join (No bots or anonymous souls! 🤖).
+2. Max 7 players can compete for glory.
+3. Roll a 6 to get an extra turn!
+4. Be patient and wait for your turn.
+
+✨ ━━━━━━━━━━━━━━━ ✨
+*नियम और खेलने का तरीका:*
+1. केवल असली इंसान ही जुड़ सकते हैं।
+2. अधिकतम 7 खिलाड़ी मुकाबला कर सकते हैं।
+3. 6 आने पर आपको एक और बारी मिलेगी!
+4. धैर्य रखें और अपनी बारी का इंतज़ार करें।
+
+Click below to join this elegant circle. We need at least 2 players. ✨`;
+    
+    await ctx.reply(msg, {
+      parse_mode: "Markdown",
+      reply_markup: {
+        inline_keyboard: [[{ text: "Join Match 🎲 | शामिल हों", callback_data: "join_ludo" }]]
+      }
+    });
   });
 
   bot.on("callback_query:data", async (ctx) => {
@@ -179,29 +219,32 @@ Click the button below to join this elegant competition. We need at least 2 play
       const game = ludoGames.get(chatId);
       if (!game || game.status === 'playing') return;
 
-      if (game.players.find(p => p.id === ctx.from.id)) {
-        await ctx.answerCallbackQuery("You have already joined this match, dear. ✨");
+      if (ctx.from.is_bot || ctx.from.username === "GroupAnonymousBot") {
+        await ctx.answerCallbackQuery("My apologies, but only visible humans may join. 🙏");
         return;
       }
 
-      if (game.players.length >= 4) {
-        await ctx.answerCallbackQuery("My apologies, but this match is already full. 🙏");
+      if (game.players.find(p => p.id === ctx.from.id)) {
+        await ctx.answerCallbackQuery("You are already in the circle, dear. ✨");
+        return;
+      }
+
+      if (game.players.length >= 7) {
+        await ctx.answerCallbackQuery("The lounge is full! Perhaps the next round? 🙏");
         return;
       }
 
       game.players.push({ id: ctx.from.id, name: ctx.from.first_name });
-      await ctx.answerCallbackQuery("You have successfully joined! 🌸");
+      await ctx.answerCallbackQuery("Welcome to the match! 🌸");
 
       const playerList = game.players.map((p, i) => `${i + 1}. ${p.name}`).join("\n");
-      const msg = `*Current Competitors:* 🏆
+      const msg = `*Competitors Gathering:* 🏆
 ✨ ━━━━━━━━━━━━━━━ ✨
-*वर्तमान खिलाड़ी:* 👤
+*खिलाड़ियों का जमावड़ा:* 👤
 
 ${playerList}
 
-We have ${game.players.length} players. Would you like to begin the match now? ✨
-✨ ━━━━━━━━━━━━━━━ ✨
-हमारे पास ${game.players.length} खिलाड़ी हैं। क्या आप अभी मैच शुरू करना चाहेंगे? ✨`;
+We have ${game.players.length}/7 players. Shall we begin? ✨`;
 
       await ctx.editMessageText(msg, {
         parse_mode: "Markdown",
@@ -219,19 +262,19 @@ We have ${game.players.length} players. Would you like to begin the match now? �
       if (!game || game.status === 'playing') return;
 
       if (game.players.length < 2) {
-        await ctx.answerCallbackQuery("We need at least two souls to begin this game. 🙏");
+        await ctx.answerCallbackQuery("We need a duo at least to begin! 🙏");
         return;
       }
 
       game.status = 'playing';
       const currentPlayer = game.players[game.turn];
-      const msg = `*The Match has Begun!* 🏆
+      const msg = `*The Match Begins!* 🚀
 ✨ ━━━━━━━━━━━━━━━ ✨
-*मैच शुरू हो गया है!* 🚀
+*मैच शुरू होता है!* 🏆
 
-It is now ${currentPlayer.name}'s turn to roll the dice. ✨
+First up is ${currentPlayer.name}. May the odds be in your favor! ✨
 ✨ ━━━━━━━━━━━━━━━ ✨
-अब ${currentPlayer.name} की बारी है पासा फेंकने की। ✨`;
+सबसे पहले ${currentPlayer.name} की बारी है। शुभकामनाएँ! ✨`;
 
       await ctx.editMessageText(msg, {
         parse_mode: "Markdown",
@@ -247,30 +290,56 @@ It is now ${currentPlayer.name}'s turn to roll the dice. ✨
 
       const currentPlayer = game.players[game.turn];
       if (ctx.from.id !== currentPlayer.id) {
-        await ctx.answerCallbackQuery("Please wait for your graceful turn, dear. 🙏");
+        await ctx.answerCallbackQuery("Patience is a virtue, dear. Wait for your turn. 🙏");
         return;
       }
 
       const roll = Math.floor(Math.random() * 6) + 1;
       const diceEmojis = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+      const expression = getExpression(roll);
       
-      game.turn = (game.turn + 1) % game.players.length;
-      const nextPlayer = game.players[game.turn];
+      let nextTurnMsg = "";
+      if (roll === 6) {
+        nextTurnMsg = "A 6! You get to roll again, lucky soul! 🎲";
+      } else {
+        game.turn = (game.turn + 1) % game.players.length;
+        const nextPlayer = game.players[game.turn];
+        nextTurnMsg = `Next up: ${nextPlayer.name}. 🌸`;
+      }
 
-      const msg = `${currentPlayer.name} rolled a ${diceEmojis[roll]} (${roll})! ✨
+      const msg = `${currentPlayer.name} rolled a ${diceEmojis[roll]} (${roll})!
+_${expression}_
+
 ✨ ━━━━━━━━━━━━━━━ ✨
 ${currentPlayer.name} ने ${roll} फेंका! 🎲
 
-Now it is ${nextPlayer.name}'s turn. 🌸
+${nextTurnMsg}
 ✨ ━━━━━━━━━━━━━━━ ✨
-अब ${nextPlayer.name} की बारी है। ✨`;
+अगली बारी ${game.players[game.turn].name} की है। ✨`;
 
       await ctx.editMessageText(msg, {
         parse_mode: "Markdown",
         reply_markup: {
-          inline_keyboard: [[{ text: `Roll Dice 🎲 | पासा फेंकें`, callback_data: "roll_ludo" }]]
+          inline_keyboard: [
+            [{ text: `Roll Dice 🎲 | पासा फेंकें`, callback_data: "roll_ludo" }],
+            [{ text: "End Match 🛑 | मैच समाप्त करें", callback_data: "end_ludo" }]
+          ]
         }
       });
+    }
+
+    if (data === "end_ludo") {
+      const game = ludoGames.get(chatId);
+      if (!game) return;
+      
+      const admin = await isAdmin(ctx.from.id.toString());
+      if (ctx.from.id !== game.players[0].id && !admin) {
+        await ctx.answerCallbackQuery("Only the host or an admin can end this gathering. 🙏");
+        return;
+      }
+
+      ludoGames.delete(chatId);
+      await ctx.editMessageText("*The match has been gracefully concluded.* ✨\n*मैच समाप्त हो गया है।* 🙏", { parse_mode: "Markdown" });
     }
   });
 
