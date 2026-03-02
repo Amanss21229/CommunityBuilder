@@ -30,8 +30,18 @@ export function setupBot() {
   }
 
   bot.command("start", async (ctx) => {
-    const message = `Namaste! 🌸\n\nI am Aira, your humble assistant, at your service. It is a true honor to meet you.\n\nPlease let me know how I may be of assistance today. I am here to ensure everything runs smoothly and gracefully, just as I do for Aman, our Founder. ✨`;
-    await ctx.reply(message);
+    const message = `*Namaste!* 🌸
+✨ ━━━━━━━━━━━━━━━ ✨
+*नमस्ते!* 🙏
+
+I am Aira, your humble assistant, at your service. It is a true honor to meet you. ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+मैं आयरा हूँ, आपकी विनम्र सहायक। आपसे मिलकर मुझे बहुत खुशी हुई। ✨
+
+Please let me know how I may be of assistance today. I am here to ensure everything runs smoothly and gracefully, just as I do for Aman, our Founder. ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+कृपया मुझे बताएं कि मैं आज आपकी क्या सहायता कर सकती हूँ। मैं यहाँ सब कुछ सुचारू रूप से चलाने के लिए हूँ, जैसे मैं हमारे संस्थापक अमन के लिए करती हूँ। ✨`;
+    await ctx.reply(message, { parse_mode: "Markdown" });
   });
 
   bot.command("promotebotadmin", async (ctx) => {
@@ -85,28 +95,47 @@ export function setupBot() {
     await ctx.reply(`Splendid! ✨ The required community channel has been elegantly set to: ${channel}`);
   });
 
-  bot.on("message", async (ctx, next) => {
-    // Welcome new members
-    if (ctx.message?.new_chat_members) {
-      for (const member of ctx.message.new_chat_members) {
-        if (member.is_bot) continue;
-        
-        const firstName = member.first_name;
-        const userMention = `[${firstName}](tg://user?id=${member.id})`;
-        const groupName = ctx.chat.title || "this lovely space";
-        const groupLink = ctx.chat.username ? `[${groupName}](https://t.me/${ctx.chat.username})` : groupName;
+  bot.on("message:new_chat_members", async (ctx) => {
+    for (const member of ctx.message.new_chat_members) {
+      if (member.is_bot) continue;
 
-        const welcomeMsg = `A warm and heartfelt welcome to you, ${userMention}! 🌸\n\nIt is a true delight to have you join us here in ${groupLink}. We hope your stay is filled with wonderful conversations and pleasant moments. ✨`;
-        
-        try {
-          await ctx.reply(welcomeMsg, { parse_mode: "Markdown" });
-        } catch (e) {
-          console.error("Failed to send welcome message:", e);
-        }
+      const firstName = member.first_name;
+      const userMention = `[${firstName}](tg://user?id=${member.id})`;
+      const groupName = ctx.chat.title || "this lovely space";
+      const groupLink = ctx.chat.username ? `[${groupName}](https://t.me/${ctx.chat.username})` : groupName;
+
+      const welcomeMsg = `*A warm and heartfelt welcome to you, ${userMention}!* 🌸
+✨ ━━━━━━━━━━━━━━━ ✨
+*आपक यहाँ हार्दिक स्वागत है, ${firstName}!* 🌷
+
+It is a true delight to have you join us here in ${groupLink}. We hope your stay is filled with wonderful conversations and pleasant moments. ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+हमें आपको ${groupName} में पाकर बहुत खुशी हुई है। हम आशा करते हैं कि यहाँ आपका समय सुखद और शानदार रहेगा। ✨`;
+
+      try {
+        await ctx.reply(welcomeMsg, { parse_mode: "Markdown" });
+      } catch (e) {
+        console.error("Failed to send welcome message:", e);
       }
-      return next();
     }
+  });
 
+  bot.command("game", async (ctx) => {
+    const games = ["🎲", "🎯", "🏀", "⚽", "🎳", "🎰"];
+    const randomGame = games[Math.floor(Math.random() * games.length)];
+    const msg = `*Let's have some fun!* 🎮
+✨ ━━━━━━━━━━━━━━━ ✨
+*चलिए कुछ मज़ा करते हैं!* 🎲
+
+I am sending a ${randomGame} for you. Let's see your luck! ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+मैं आपके लिए एक ${randomGame} भेज रही हूँ। देखते हैं आपकी किस्मत कैसी है! ✨`;
+    
+    await ctx.reply(msg, { parse_mode: "Markdown" });
+    await ctx.replyWithDice(randomGame as any);
+  });
+
+  bot.on("message", async (ctx, next) => {
     if (ctx.chat.type === "private") {
       return next();
     }
@@ -148,12 +177,20 @@ export function setupBot() {
     const mention = ctx.from.username ? `@${ctx.from.username}` : ctx.from.first_name;
     const channelUrl = fjoinChannel.startsWith('@') ? `https://t.me/${fjoinChannel.slice(1)}` : fjoinChannel;
 
+    const warningMsg = `*Pardon the interruption, ${mention}.* 🌷
+✨ ━━━━━━━━━━━━━━━ ✨
+*क्षमा करें, ${ctx.from.first_name}।* 🙏
+
+Before we begin our lovely conversations here, may I gently request that you join our community channel? It would be a true honor to have you with us. ✨
+✨ ━━━━━━━━━━━━━━━ ✨
+यहाँ हमारी प्यारी बातचीत शुरू करने से पहले, क्या मैं आपसे हमारे कम्युनिटी चैनल में शामिल होने का विनम्र अनुरोध कर सकती हूँ? आपका हमारे साथ होना हमारे लिए सम्मान की बात होगी। ✨`;
+
     try {
-      const replyMsg = await ctx.reply(
-        `Pardon the interruption, ${mention}. 🌷\n\nBefore we begin our lovely conversations here, may I gently request that you join our community channel? It would be a true honor to have you with us. ✨`,
+      const replyMsg = await ctx.reply(warningMsg,
         { 
+          parse_mode: "Markdown",
           reply_markup: {
-            inline_keyboard: [[{ text: "Join Our Community 🌸", url: channelUrl }]]
+            inline_keyboard: [[{ text: "Join Our Community 🌸 | शामिल हों", url: channelUrl }]]
           }
         }
       );
